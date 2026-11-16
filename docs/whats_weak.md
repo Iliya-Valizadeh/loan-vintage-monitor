@@ -1,9 +1,23 @@
 # What's weak
 
-The full list of limits. The README shows the top few. Rank them by how much each one
-could change the main result, with the largest first. Say what was done about each
-one, even if the answer is "nothing yet".
+The full list of limits. The README shows the top few. They are ranked by how much each
+one could change the main result, with the largest first.
+
+The main result has three parts. The binned scorecard and LightGBM rank out-of-time
+loans almost the same. The scorecard lost less going out of time. Score [PSI](glossary.md#psi) stayed low
+while [calibration](glossary.md#calibration) drifted. All three come from one split date on one lender's loans.
 
 | Rank | Weakness | How much it could change the result | What was done |
 |---|---|---|---|
-| 1 | TODO | TODO | TODO |
+| 1 | The label is Charged Off or Default, not 90 days past due. LendingClub charges a loan off long after it is 90 days late, and the file has no payment history to rebuild a 90 day label | Large for any claim about a bank's default definition. Default rates here are lower and later than a bank would see. The model ranking could change with an earlier label | Stated in the plan, the README and the model card. Nothing else is possible with this file |
+| 2 | One split date, one seed and one LightGBM setting. Train ends in 2012, calibration is 2013, test is 2014 and 2015. The plan lists other cut dates as things that would change the conclusion, and none were run | Medium to large. A different cut date changes how big the in-time to out-of-time drop is, and could change which model loses more | Not run. The settings are in `config.py` so the run is repeatable |
+| 3 | The training period is small: 58,053 loans, against 445,596 in the test period. LendingClub grew fast, so the older vintages are few. A small training set favours the simpler model | Medium. LightGBM might gain on more training rows. The scorecard keeps 7 inputs and has little to gain | Reported as counts. No learning curve was run |
+| 4 | The "AUC fell" timing check compares each quarter with the in-time holdout, which is drawn from 2007 to 2012. [ROC-AUC](glossary.md#roc-auc) is already below that level in the first quarter after training and then stays flat. So the check says "fell at once" and says nothing about when drift began | Medium for the monitoring finding, none for the model comparison | The README says so. A better check would compare each quarter with a rolling earlier window |
+| 5 | LendingClub's grade, sub-grade and interest rate are not inputs, and loan term is fixed at 36 months. ROC-AUC is about 0.64 as a result | Large for the absolute level, unknown for the ranking of the two models. With grade and rate included, both models would score higher and the gap could change | The plan lists it as a sensitivity that was not run |
+| 6 | Months on book is the gap from issue date to last payment date, a proxy for time to default. The file has no charge-off date, and charge-off comes some months after the last payment | Medium for the [vintage](glossary.md#vintage) curves, none for the model results. The curves are shifted earlier than the true default timing and the shift may differ by vintage | Labelled as a proxy in the plan, the README and the chart axis |
+| 7 | The scorecard's greedy rule for dropping inputs was fixed before the run and never compared with other rules. 15 of 22 inputs fell under the [IV](glossary.md#iv) cut | Small to medium for the scorecard. A looser cut might lift its ROC-AUC | The count is reported. No other rule was tried |
+| 8 | The PSI thresholds of 0.10 and 0.25 are common starting points. Nothing here validates them for this data. The score PSI never crossed 0.10, so the warning level was never tested | Medium for any claim that PSI "would have caught it". It did not fire, and calibration drift went unflagged by it | Reported as it came out. A calibration gap rule would have fired, but that rule was not set in the plan |
+| 9 | No intervals on the quarterly numbers. A quarter's ROC-AUC and calibration gap are single estimates | Small to medium. Quarter to quarter ROC-AUC moves by about 0.01, which may be noise | Not done |
+| 10 | The data is public Kaggle data from a US lender, not a Canadian lender's. The model is not for real lending | None for the numbers. Large for any use at a real lender | Stated in the model card |
+| 11 | mypy strict mode is on, with scikit-learn and LightGBM treated as untyped because they ship no stubs. Some model objects are typed `Any` | None for the result | Listed here so the type check is not over-read | <!-- not-a-claim -->
+| 12 | No check in CI reruns the real evaluation, because the data cannot be in the repo. The committed numbers came from one local run | None today. A later change could break a number without CI noticing | `make eval` reruns everything when the data is present. Tests on synthetic data and a fake file run in CI | <!-- not-a-claim -->

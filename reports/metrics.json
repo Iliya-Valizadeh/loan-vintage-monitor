@@ -1,29 +1,143 @@
 {
-  "about": "Template demo on synthetic data. Replace with your real evaluation.",
-  "seed": 7,
-  "n_train": 800,
-  "n_test": 200,
-  "metric": "mean_absolute_error",
-  "interval": {
-    "method": "percentile_bootstrap",
-    "resamples": 2000,
-    "level": 0.95
+  "data": {
+    "rows": 618584,
+    "train": 58053,
+    "in_time_holdout": 14513,
+    "calibration": 100422,
+    "test": 445596,
+    "bad_rate_train": 0.12616057740340722,
+    "bad_rate_in_time": 0.12444015710053057,
+    "bad_rate_calibration": 0.12325984346059628,
+    "bad_rate_test": 0.1446310110503685,
+    "n_test_quarters": 8
   },
-  "baseline": {
-    "name": "train_mean",
-    "value": 2.1975,
-    "ci_low": 1.945,
-    "ci_high": 2.4458
+  "scorecard": {
+    "n_candidate_features": 22,
+    "n_dropped_low_iv": 15,
+    "n_dropped_negative_coefficient": 0,
+    "n_kept": 7,
+    "top_iv": [
+      [
+        "fico",
+        0.17826490667605838
+      ],
+      [
+        "annual_inc",
+        0.07246819360898027
+      ],
+      [
+        "revol_util",
+        0.06588860676282991
+      ],
+      [
+        "loan_to_income",
+        0.052947703536529056
+      ],
+      [
+        "purpose",
+        0.0431389874960683
+      ]
+    ]
   },
-  "model": {
-    "name": "linear_least_squares",
-    "value": 0.7864,
-    "ci_low": 0.7031,
-    "ci_high": 0.872
+  "roc_auc": {
+    "in_time": {
+      "scorecard": 0.6596129120589178,
+      "lightgbm": 0.679067902424009
+    },
+    "out_of_time": {
+      "scorecard": 0.6377592050976577,
+      "lightgbm": 0.6389060383972135
+    },
+    "ci_scorecard": {
+      "lo": 0.63538724235585,
+      "hi": 0.6400694414045351
+    },
+    "ci_lightgbm": {
+      "lo": 0.6365903820078506,
+      "hi": 0.6412251847141326
+    },
+    "gap_lightgbm_minus_scorecard_ci": {
+      "lo": -0.00025672298728468817,
+      "hi": 0.0026398545256575007
+    },
+    "gap_lightgbm_minus_scorecard": 0.0011468332995557828,
+    "drop_in_time_to_out_of_time": {
+      "scorecard": 0.0218537069612601,
+      "lightgbm": 0.04016186402679556
+    },
+    "n_boot": 1000
   },
-  "mae_gap": {
-    "value": 1.4111,
-    "ci_low": 1.1475,
-    "ci_high": 1.6621
+  "calibration_test": {
+    "scorecard": {
+      "brier": 0.12022487362581594,
+      "ece": 0.010016777241910255,
+      "mean_pd": 0.13518877224228742
+    },
+    "lightgbm": {
+      "brier": 0.12078881545977979,
+      "ece": 0.017709217667589202,
+      "mean_pd": 0.1428838255914893
+    }
+  },
+  "approved_at_20pct_decline": {
+    "thresholds_from_calibration_vintage": {
+      "scorecard": 0.18471344826569613,
+      "lightgbm": 0.19484994469678074
+    },
+    "scorecard": {
+      "declined_share": 0.20225046903473098,
+      "approved_share": 0.797749530965269,
+      "bad_rate_approved": 0.12230992984015708,
+      "bad_rate_declined": 0.23267348705088658
+    },
+    "lightgbm": {
+      "declined_share": 0.23083241321735382,
+      "approved_share": 0.7691675867826462,
+      "bad_rate_approved": 0.12002754290449265,
+      "bad_rate_declined": 0.22661338933286668
+    },
+    "all_applicants_bad_rate": 0.1446310110503685
+  },
+  "plan_checks": {
+    "lightgbm_worth_it_gap_lower_bound_above_flag": false,
+    "scorecard_holds_up_drop_gap_within_flag": true,
+    "flag": 0.01
+  },
+  "monitoring": {
+    "scorecard": {
+      "first_quarter_score_psi_above_watch": null,
+      "first_quarter_score_psi_above_act": null,
+      "first_quarter_auc_drop_above_flag": "2013-Q1",
+      "max_score_psi": 0.07025895900176332
+    },
+    "lightgbm": {
+      "first_quarter_score_psi_above_watch": null,
+      "first_quarter_score_psi_above_act": null,
+      "first_quarter_auc_drop_above_flag": "2013-Q1",
+      "max_score_psi": 0.0881528501411017
+    },
+    "test_period_top_feature_psi": [
+      [
+        "purpose",
+        0.20499663920052402
+      ],
+      [
+        "fico",
+        0.20441304935757304
+      ],
+      [
+        "dti",
+        0.17513644258516087
+      ],
+      [
+        "revol_util",
+        0.06667400994618644
+      ],
+      [
+        "inq_last_6mths",
+        0.039947458578982534
+      ]
+    ],
+    "max_feature_psi_any_quarter": 0.2747972008899416
   }
 }

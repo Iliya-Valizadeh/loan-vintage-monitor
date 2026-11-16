@@ -23,9 +23,24 @@ make setup
 make demo
 ```
 
-TODO: say what the reader should see when the demo finishes.
+You should see a short report on synthetic loans: the number of training and test
+loans, each model's [ROC-AUC](glossary.md#roc-auc) in time and out of time, and the
+largest quarterly score [PSI](glossary.md#psi). The first line says the data is
+synthetic and the numbers are not the project's results.
 
-Until you replace the template example, the demo makes a small synthetic dataset. It
-fits a [baseline](glossary.md#baseline) and a linear model. Then it prints the
-[mean absolute error](glossary.md#mean-absolute-error) of each one on the test rows,
-with a [confidence interval](glossary.md#confidence-interval).
+The demo makes loans that drift on purpose after 2013. It fits a binned scorecard (the
+[baseline](glossary.md#baseline)) and LightGBM on the older loans and scores the newer
+ones. It writes no files.
+
+## Step 4: run it on the real data
+
+Download `wordsforthewise/lending-club` from Kaggle and put
+`accepted_2007_to_2018Q4.csv.gz` in `data/`. Then:
+
+```bash
+uv run python -m loan_vintage_monitor.data
+make eval
+```
+
+The first command filters the file to a small parquet table. The second writes
+`reports/metrics.json`, the monitoring tables and the charts.
