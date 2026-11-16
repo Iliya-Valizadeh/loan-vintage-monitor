@@ -4,6 +4,7 @@ run, and they are not tuned on the test vintages."""
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parents[2]
 REPORTS_DIR = ROOT / "reports"
@@ -39,7 +40,7 @@ BASE_SCORE = 600.0
 BASE_ODDS = 50.0  # good:bad
 
 # LightGBM, fixed before the first run.
-LGBM_PARAMS = {
+LGBM_PARAMS: dict[str, Any] = {
     "n_estimators": 400,
     "learning_rate": 0.03,
     "num_leaves": 31,

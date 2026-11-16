@@ -7,13 +7,18 @@ license = "MIT"
 authors = [{ name = "Iliya Valizadeh" }]
 requires-python = ">=3.11"
 dependencies = [
+    "duckdb>=2.0.0",
+    "lightgbm>=4.7.0",
     "matplotlib>=3.8",
     "numpy>=1.26",
+    "pandas>=3.1.1",
+    "scikit-learn>=1.9.1",
 ]
 
 [dependency-groups]
 dev = [
     "mypy>=1.10",
+    "pandas-stubs>=3.1.0.261029",
     "pre-commit>=3.7",
     "pytest>=8.0",
     "pytest-cov>=5.0",
@@ -45,3 +50,8 @@ select = ["E", "F", "W", "I", "B", "UP"]
 python_version = "3.11"
 strict = true
 files = ["src", "tests"]
+
+# scikit-learn and LightGBM ship no type stubs, so mypy treats their objects as untyped.
+[[tool.mypy.overrides]]
+module = ["sklearn.*", "lightgbm.*", "duckdb.*"]
+ignore_missing_imports = true

@@ -1,26 +1,28 @@
-"""Short demo for `make demo`. It must run with no downloads and no keys.
+"""Short demo for `make demo`. It needs no downloads and no keys.
 
-It runs the same evaluation as `make eval` on the built-in synthetic data and prints
-the result. It writes no files. Replace it with a demo of your real pipeline.
+It runs the same evaluation as `make eval` on synthetic loans and prints a few lines. It
+writes no files. The synthetic data drifts on purpose, and its numbers say nothing about
+LendingClub or about the project's results.
 """
 
 from __future__ import annotations
 
 from .evaluate import run_evaluation
-
-
-def _line(label: str, est: dict[str, float]) -> str:
-    interval = f"(95% interval {est['ci_low']:.3f} to {est['ci_high']:.3f})"
-    return f"{label:<28}{est['value']:.3f}  {interval}"
+from .synthetic import make_loans
 
 
 def main() -> int:
-    metrics, _ = run_evaluation()
-    print(f"Synthetic data: {metrics['n_train']} training rows, {metrics['n_test']} test rows.")
-    print("Mean absolute error on the test rows (lower is better):")
-    print(_line("  Baseline (training mean)", metrics["baseline"]))
-    print(_line("  Linear model", metrics["model"]))
-    print(_line("  Gap (baseline - model)", metrics["mae_gap"]))
+    metrics, tables = run_evaluation(make_loans(), n_boot=50)
+    r = metrics["roc_auc"]
+    print("Synthetic loans, not the project's results.")
+    print(
+        f"Train {metrics['data']['train']:,} loans, out-of-time test {metrics['data']['test']:,}."
+    )
+    for m in ("scorecard", "lightgbm"):
+        inside, outside = r["in_time"][m], r["out_of_time"][m]
+        print(f"  {m:<10} ROC-AUC in time {inside:.3f}, out of time {outside:.3f}")
+    q = tables["quarterly"]
+    print(f"Largest quarterly score PSI (scorecard): {q['score_psi_scorecard'].max():.3f}")
     return 0
 
 

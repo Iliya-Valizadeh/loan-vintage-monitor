@@ -1,76 +1,77 @@
-"""The main metric and its bootstrap interval.
-
-Mean absolute error (MAE) is the average size of a miss, in the target's own units.
-A bootstrap interval shows how much that number could move with a different sample
-of test rows: resample the test rows with replacement many times, compute the metric
-each time, and keep the middle 95% of the results.
-"""
+"""Metrics: ROC-AUC with a paired bootstrap, Brier score, ECE and the approved bad rate."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from typing import Any
 
 import numpy as np
+import numpy.typing as npt
+from sklearn.metrics import brier_score_loss, roc_auc_score
 
-from .data import Array
+from . import config as C
 
-
-@dataclass(frozen=True)
-class Estimate:
-    """A point value with a percentile bootstrap interval."""
-
-    value: float
-    ci_low: float
-    ci_high: float
+Array = npt.NDArray[np.float64]
 
 
-def mae(y_true: Array, y_pred: Array) -> float:
-    """Mean absolute error."""
-    if len(y_true) != len(y_pred) or len(y_true) == 0:
-        raise ValueError("y_true and y_pred must be the same, non-zero length")
-    return float(np.mean(np.abs(y_true - y_pred)))
+def auc(y: Array, p: Array) -> float:
+    return float(roc_auc_score(y, p))
 
 
-def _check_bootstrap_args(n_resamples: int, level: float) -> None:
-    if n_resamples < 1:
-        raise ValueError("n_resamples must be at least 1")
-    if not 0.0 < level < 1.0:
-        raise ValueError("level must be between 0 and 1")
+def brier(y: Array, p: Array) -> float:
+    """Mean squared gap between predicted default rate and the 0/1 outcome."""
+    return float(brier_score_loss(y, p))
 
 
-def _interval(samples: Array, value: float, level: float) -> Estimate:
-    tail = (1.0 - level) / 2.0 * 100.0
-    low, high = np.percentile(samples, [tail, 100.0 - tail])
-    return Estimate(value=value, ci_low=float(low), ci_high=float(high))
+def ece(y: Array, p: Array, n_bins: int = 10) -> float:
+    """Expected calibration error with equal-count bins."""
+    order = np.argsort(p, kind="mergesort")
+    total = 0.0
+    for idx in np.array_split(order, n_bins):
+        if len(idx):
+            total += len(idx) * abs(float(p[idx].mean()) - float(y[idx].mean()))
+    return total / len(p)
 
 
-def bootstrap_mae(
-    y_true: Array, y_pred: Array, n_resamples: int, level: float, seed: int
-) -> Estimate:
-    """MAE with a percentile bootstrap interval over the test rows."""
-    _check_bootstrap_args(n_resamples, level)
-    errors = np.abs(y_true - y_pred)
-    rng = np.random.default_rng(seed)
-    idx = rng.integers(0, len(errors), size=(n_resamples, len(errors)))
-    return _interval(errors[idx].mean(axis=1), mae(y_true, y_pred), level)
+def bootstrap_auc(
+    y: Array,
+    scores: dict[str, Array],
+    n_boot: int = C.N_BOOT,
+    seed: int = C.SEED,
+    diff: tuple[str, str] | None = None,
+) -> dict[str, dict[str, float]]:
+    """95% percentile intervals for ROC-AUC from resampling test rows with replacement.
 
-
-def bootstrap_mae_gap(
-    y_true: Array,
-    pred_baseline: Array,
-    pred_model: Array,
-    n_resamples: int,
-    level: float,
-    seed: int,
-) -> Estimate:
-    """Baseline MAE minus model MAE, with a paired bootstrap interval.
-
-    Each resample uses the same test rows for both, so the interval is about the gap
-    itself. A positive gap means the model misses by less than the baseline.
+    Every model is scored on the same resampled rows, so `diff=(a, b)` gives a paired
+    interval for AUC(a) - AUC(b).
     """
-    _check_bootstrap_args(n_resamples, level)
-    diff = np.abs(y_true - pred_baseline) - np.abs(y_true - pred_model)
     rng = np.random.default_rng(seed)
-    idx = rng.integers(0, len(diff), size=(n_resamples, len(diff)))
-    value = mae(y_true, pred_baseline) - mae(y_true, pred_model)
-    return _interval(diff[idx].mean(axis=1), value, level)
+    n = len(y)
+    draws: dict[str, list[float]] = {name: [] for name in scores}
+    if diff:
+        draws["diff"] = []
+    for _ in range(n_boot):
+        i = rng.integers(0, n, n)
+        yi = y[i]
+        if yi.sum() in (0, len(yi)):
+            continue
+        vals = {name: auc(yi, s[i]) for name, s in scores.items()}
+        for name, v in vals.items():
+            draws[name].append(v)
+        if diff:
+            draws["diff"].append(vals[diff[0]] - vals[diff[1]])
+    out: dict[str, dict[str, float]] = {}
+    for name, d in draws.items():
+        lo, hi = np.percentile(d, [2.5, 97.5])
+        out[name] = {"lo": float(lo), "hi": float(hi)}
+    return out
+
+
+def approved_bad_rate(y: Array, p: Array, threshold: float) -> dict[str, Any]:
+    """Default rate among applicants a lender would approve (score below the threshold)."""
+    approved = p < threshold
+    return {
+        "declined_share": float(1 - approved.mean()),
+        "approved_share": float(approved.mean()),
+        "bad_rate_approved": float(y[approved].mean()),
+        "bad_rate_declined": float(y[~approved].mean()) if (~approved).any() else float("nan"),
+    }
