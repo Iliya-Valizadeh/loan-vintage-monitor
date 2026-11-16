@@ -1,0 +1,13 @@
+# Written by Copier. Do not edit by hand; `copier update` reads it.
+_commit: v1.2
+_src_path: ./ds-project-standard
+author_name: Iliya Valizadeh
+copyright_year: 2026
+github_user: Iliya-Valizadeh
+has_dataset: false
+has_model: true
+one_line: Out-of-time monitoring of a WoE scorecard and LightGBM on LendingClub loans,
+    with vintage bad-rate curves and quarterly PSI.
+package_name: loan_vintage_monitor
+project_name: loan-vintage-monitor
+python_version: '3.11'
