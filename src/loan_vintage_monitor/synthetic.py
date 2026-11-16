@@ -37,6 +37,10 @@ def make_loans(n: int = 30000, seed: int = 7) -> pd.DataFrame:
     )
     bad = (rng.random(n) < 1 / (1 + np.exp(-logit))).astype(int)
 
+    emp_length = pd.Series(
+        rng.choice(["< 1 year", "1 year", "5 years", "10+ years"], n), dtype="object"
+    ).mask(rng.random(n) < 0.2, None)
+
     df = pd.DataFrame(
         {
             "issue_d": issue_d,
@@ -60,7 +64,7 @@ def make_loans(n: int = 30000, seed: int = 7) -> pd.DataFrame:
             "collections_12_mths_ex_med": np.zeros(n),
             "pub_rec_bankruptcies": rng.poisson(0.05, n).astype(float),
             "credit_history_months": rng.integers(48, 400, n).astype(float),
-            "emp_length": rng.choice(["< 1 year", "1 year", "5 years", "10+ years", None], n),
+            "emp_length": emp_length,
             "home_ownership": rng.choice(["RENT", "MORTGAGE", "OWN"], n, p=[0.45, 0.45, 0.1]),
             "verification_status": rng.choice(["Verified", "Source Verified", "Not Verified"], n),
             "purpose": purpose,
