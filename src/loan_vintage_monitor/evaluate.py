@@ -18,11 +18,17 @@ from . import config as C
 from .data import CATEGORICAL, FEATURES, NUMERIC, load_clean, split_by_date
 from .metrics import approved_bad_rate, auc, bootstrap_auc, brier, ece
 from .models import LgbmModel
-from .monitor import first_quarter, quarterly_report, vintage_curves
+from .monitor import (
+    add_quarterly_checks,
+    first_quarter,
+    quarterly_check_summary,
+    quarterly_report,
+    vintage_curves,
+)
 from .plots import plot_quarterly, plot_vintage_curves
 from .scorecard import WoEScorecard, feature_psi
 
-AUC_DROP_FLAG = 0.01  # from the plan: a smaller gap or drop is not material
+AUC_DROP_FLAG = C.AUC_DROP_FLAG  # from the plan: a smaller gap or drop is not material
 
 
 def run_evaluation(
@@ -55,6 +61,7 @@ def run_evaluation(
     approved = {m: approved_bad_rate(y_te, p["test"][m], thresholds[m]) for m in thresholds}
 
     quarters = quarterly_report(sc, gb, train, pd.concat([cal, test]), in_time_auc)
+    quarters = add_quarterly_checks(quarters)
     # The plan reports timing of PSI against timing of an AUC fall, whichever way it came out.
     test_q = quarters[quarters["issue_quarter"] >= "2014-Q1"].reset_index(drop=True)
     timing: dict[str, Any] = {}
@@ -130,6 +137,8 @@ def run_evaluation(
             **timing,
             "test_period_top_feature_psi": [(c, float(v)) for c, v in top_psi],
             "max_feature_psi_any_quarter": float(quarters["max_feature_psi"].max()),
+            # Added after the first run. Not in docs/eval_plan.md.
+            "quarterly_checks": quarterly_check_summary(quarters),
         },
     }
     tables = {
@@ -154,11 +163,47 @@ def write_outputs(metrics: dict[str, Any], tables: dict[str, pd.DataFrame]) -> N
     )
 
 
+def compare_metrics(old: Any, new: Any, tol: float = 1e-6, path: str = "") -> list[str]:
+    """Paths where two metrics trees differ by more than `tol`, or where a key is missing."""
+    if isinstance(old, dict) and isinstance(new, dict):
+        out: list[str] = []
+        for k in sorted(set(old) | set(new)):
+            where = f"{path}.{k}" if path else str(k)
+            if k not in old or k not in new:
+                out.append(f"{where}: only in {'new' if k in new else 'committed'} run")
+            else:
+                out += compare_metrics(old[k], new[k], tol, where)
+        return out
+    if isinstance(old, list) and isinstance(new, list):
+        if len(old) != len(new):
+            return [f"{path}: length {len(old)} against {len(new)}"]
+        return [
+            d
+            for i, (a, b) in enumerate(zip(old, new, strict=True))
+            for d in compare_metrics(a, b, tol, f"{path}[{i}]")
+        ]
+    both_numbers = all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in (old, new))
+    if both_numbers:
+        return [] if abs(old - new) <= tol else [f"{path}: {old} against {new}"]
+    return [] if old == new else [f"{path}: {old!r} against {new!r}"]
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--n-boot", type=int, default=C.N_BOOT)
+    ap.add_argument(
+        "--check",
+        action="store_true",
+        help="rerun and compare with the committed reports/metrics.json; write nothing",
+    )
+    ap.add_argument("--tol", type=float, default=1e-6, help="allowed gap for --check")
     a = ap.parse_args()
     metrics, tables = run_evaluation(load_clean(), a.n_boot)
+    if a.check:
+        committed = json.loads((C.REPORTS_DIR / "metrics.json").read_text(encoding="utf-8"))
+        diffs = compare_metrics(committed, json.loads(json.dumps(metrics)), a.tol)
+        print("\n".join(diffs) if diffs else "Rerun matches the committed metrics.json.")
+        return 1 if diffs else 0
     write_outputs(metrics, tables)
     print(json.dumps(metrics, indent=2))
     return 0

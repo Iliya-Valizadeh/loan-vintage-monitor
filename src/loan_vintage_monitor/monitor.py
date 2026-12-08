@@ -54,6 +54,8 @@ def quarterly_report(
                 "mean_pd_lightgbm": float(p_gb.mean()),
                 "auc_scorecard": auc(y, p_sc),
                 "auc_lightgbm": auc(y, p_gb),
+                "auc_se_scorecard": auc_se(y, p_sc),
+                "auc_se_lightgbm": auc_se(y, p_gb),
                 "score_psi_scorecard": score_psi_from_cuts(cuts_sc, p_sc_tr, p_sc),
                 "score_psi_lightgbm": score_psi_from_cuts(cuts_gb, p_gb_tr, p_gb),
                 "max_feature_psi": max(fpsi.values()),
@@ -66,6 +68,87 @@ def quarterly_report(
     out["calibration_gap_lightgbm"] = out["mean_pd_lightgbm"] - out["bad_rate"]
     out["auc_drop_scorecard"] = in_time_auc["scorecard"] - out["auc_scorecard"]
     out["auc_drop_lightgbm"] = in_time_auc["lightgbm"] - out["auc_lightgbm"]
+    return out
+
+
+def auc_se(y: Array, p: Array) -> float:
+    """DeLong standard error of ROC-AUC, using the fast rank form of Sun and Xu (2014).
+
+    It is the sampling error of one quarter's ROC-AUC when its loans are treated as a
+    random draw. Tests compare it with a bootstrap.
+    """
+    pos = y == 1
+    n_pos, n_neg = int(pos.sum()), int((~pos).sum())
+    all_rank = pd.Series(p).rank(method="average").to_numpy()
+    rank_pos = pd.Series(p[pos]).rank(method="average").to_numpy()
+    rank_neg = pd.Series(p[~pos]).rank(method="average").to_numpy()
+    placement_pos = (all_rank[pos] - rank_pos) / n_neg  # share of negatives below each positive
+    placement_neg = (
+        1 - (all_rank[~pos] - rank_neg) / n_pos
+    )  # share of positives above each negative
+    var = np.var(placement_pos, ddof=1) / n_pos + np.var(placement_neg, ddof=1) / n_neg
+    return float(np.sqrt(var))
+
+
+def calibration_z(pred: Array | float, observed: Array | float, n: Array | float) -> Array:
+    """Binomial z-score of predicted minus observed default rate, as in PD back-testing.
+
+    Positive means the model over-predicts, the same sign as the calibration gap column.
+    The predicted rate is treated as the true one. Loans in a quarter are not independent
+    (they share the economy), so this overstates how surprising a gap is.
+    """
+    p = np.asarray(pred, dtype=np.float64)
+    o = np.asarray(observed, dtype=np.float64)
+    return np.asarray((p - o) / np.sqrt(p * (1 - p) / np.asarray(n, dtype=np.float64)))
+
+
+def traffic_light(z: Array, amber: float = C.Z_AMBER, red: float = C.Z_RED) -> list[str]:
+    """Green, amber or red from the size of |z|."""
+    return ["red" if abs(v) > red else "amber" if abs(v) > amber else "green" for v in z]
+
+
+def add_quarterly_checks(q: pd.DataFrame, window: int = C.ROLLING_WINDOW) -> pd.DataFrame:
+    """Add a calibration back-test and a rolling ROC-AUC check to the quarterly table.
+
+    The table needs the `auc_se_*` columns made by `quarterly_report`.
+    Rows must be in issue-quarter order. The rolling check compares each quarter with the
+    mean ROC-AUC of the `window` quarters before it, so it asks when the model started to
+    slip, not whether it differs from the in-time holdout. A quarter has no value until
+    `window` earlier quarters exist.
+    """
+    out = q.copy()
+    n = out["n_loans"].to_numpy(dtype=np.float64)
+    for m in ("scorecard", "lightgbm"):
+        z = calibration_z(out[f"mean_pd_{m}"].to_numpy(), out["bad_rate"].to_numpy(), n)
+        out[f"calibration_z_{m}"] = z
+        out[f"calibration_flag_{m}"] = traffic_light(z)
+        prior = out[f"auc_{m}"].rolling(window).mean().shift(1)
+        out[f"auc_vs_prior_{m}"] = prior - out[f"auc_{m}"]  # positive means AUC fell
+        out[f"auc_rolling_flag_{m}"] = (out[f"auc_vs_prior_{m}"] > C.AUC_DROP_FLAG) & (
+            out[f"auc_vs_prior_{m}"] > C.Z_AMBER * out[f"auc_se_{m}"]
+        )
+    return out
+
+
+def quarterly_check_summary(q: pd.DataFrame) -> dict[str, dict[str, object]]:
+    """Counts and first quarters from the columns made by `add_quarterly_checks`."""
+    out: dict[str, dict[str, object]] = {}
+    for m in ("scorecard", "lightgbm"):
+        flag = q[f"calibration_flag_{m}"]
+        change = q[f"auc_{m}"].diff().abs()
+        out[m] = {
+            "n_quarters": len(q),
+            "n_calibration_amber_or_red": int((flag != "green").sum()),
+            "n_calibration_red": int((flag == "red").sum()),
+            "first_quarter_calibration_amber_or_red": first_quarter(q, flag != "green"),
+            "first_quarter_calibration_red": first_quarter(q, flag == "red"),
+            "n_quarters_rolling_checked": int(q[f"auc_vs_prior_{m}"].notna().sum()),
+            "n_rolling_auc_flags": int(q[f"auc_rolling_flag_{m}"].sum()),
+            "first_quarter_rolling_auc_flag": first_quarter(q, q[f"auc_rolling_flag_{m}"]),
+            "median_auc_se": float(q[f"auc_se_{m}"].median()),
+            "max_auc_change_between_quarters": float(change.max()),
+            "median_auc_change_between_quarters": float(change.median()),
+        }
     return out
 
 

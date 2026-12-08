@@ -51,3 +51,12 @@ LGBM_PARAMS: dict[str, Any] = {
 # Monitoring thresholds (common starting points, not validated here).
 PSI_WATCH = 0.10
 PSI_ACT = 0.25
+
+# A smaller ROC-AUC gap or drop than this is not material. It comes from docs/eval_plan.md.
+AUC_DROP_FLAG = 0.01
+
+# Quarterly checks added after the first run, so they are NOT in the plan and were not set
+# blind. They are standard sampling-error bounds, not tuned on the test vintages.
+ROLLING_WINDOW = 4  # compare each quarter with the mean ROC-AUC of the four before it
+Z_AMBER = 1.96  # two-sided 95%
+Z_RED = 3.29  # two-sided 99.9%
