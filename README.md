@@ -2,6 +2,20 @@
 
 Out-of-time monitoring of a [WoE](docs/glossary.md#woe) scorecard and LightGBM on LendingClub loans, with [vintage](docs/glossary.md#vintage) bad-rate curves and quarterly [PSI](docs/glossary.md#psi).
 
+Both models were trained on loans issued up to 2012 and scored on 445,596
+loans issued in 2014 and 2015. They rank borrowers almost the same out of time, so
+LightGBM did not clear the plan's bar for being worth using. The score
+[PSI](docs/glossary.md#psi) stayed under the 0.10 watch line while the
+[calibration](docs/glossary.md#calibration) drifted from 0.0153 too high to 0.0187 too
+low.
+
+| Model | [ROC-AUC](docs/glossary.md#roc-auc) in time | ROC-AUC out of time | 95% [interval](docs/glossary.md#confidence-interval) out of time |
+|---|---|---|---|
+| Scorecard ([baseline](docs/glossary.md#baseline)) | 0.660 | 0.638 | 0.635 to 0.640 |
+| LightGBM | 0.679 | 0.639 | 0.637 to 0.641 |
+
+![Three panels over issue quarters: ROC-AUC, score PSI and predicted against observed default rate](reports/figures/quarterly_monitoring.png)
+
 ## In plain words
 
 A lender wants to know if a credit model still works on next year's customers. This
@@ -26,17 +40,11 @@ With the data in place, `make eval` builds the loan table with DuckDB and writes
 
 ## Result
 
-Both models were trained on loans issued up to the end of 2012 and scored on 445,596
-loans issued in 2014 and 2015. The default rate was 12.6% in the training period and
-14.5% in the test period. The [baseline](docs/glossary.md#baseline) is a binned
-logistic regression scorecard. The challenger is LightGBM.
+The default rate was 12.6% in the training period and 14.5% in the test period. The
+[baseline](docs/glossary.md#baseline) is a binned logistic regression scorecard. The
+challenger is LightGBM.
 
-| Model | [ROC-AUC](docs/glossary.md#roc-auc) in time | ROC-AUC out of time | 95% [interval](docs/glossary.md#confidence-interval) out of time |
-|---|---|---|---|
-| Scorecard (baseline) | 0.660 | 0.638 | 0.635 to 0.640 |
-| LightGBM | 0.679 | 0.639 | 0.637 to 0.641 |
-
-"In time" is a random 20% of the training period that no model saw. The paired gap
+"In time" in the table is a random 20% of the training period that no model saw. The paired gap
 between the models out of time is tiny. Its [bootstrap](docs/glossary.md#bootstrap)
 interval runs from just below zero to 0.0026. My plan said LightGBM would only be worth
 using if the low end of that interval cleared 0.01, so it is not.
@@ -45,9 +53,7 @@ LightGBM lost more going out of time: 0.040 of ROC-AUC against 0.022 for the
 scorecard. The scorecard kept 7 of 22 inputs after the [IV](docs/glossary.md#iv) cut and
 is a table a reviewer can read line by line.
 
-![Three panels over issue quarters: ROC-AUC, score PSI and predicted against observed default rate](reports/figures/quarterly_monitoring.png)
-
-What to notice in the chart: ROC-AUC is flat across the test quarters. The score
+What to notice in the chart at the top: ROC-AUC is flat across the test quarters. The score
 [PSI](docs/glossary.md#psi) stays under the 0.10 watch line, with a peak of 0.070 for
 the scorecard and 0.088 for LightGBM. Neither would have raised an alarm. The
 [calibration](docs/glossary.md#calibration) did drift. The observed default rate rose
@@ -55,6 +61,18 @@ and the predicted rate did not follow. The gap (predicted minus observed) was 0.
 2013-Q4, which is over-prediction, and 0.0187 the other way in 2015-Q4, which is
 under-prediction. Individual inputs moved more than the score did: the largest input PSI
 in any quarter was 0.275, on loan purpose, FICO and debt-to-income.
+
+Three checks were added after the first run, so they are not in the plan (see
+[decision 0003](docs/decisions/0003-add-quarterly-checks-after-the-first-run.md)). The
+shaded bands on the ROC-AUC panel are 95% sampling bands. The median standard error of a
+quarter's ROC-AUC is 0.0039 for both models. The median move between two quarters was
+0.0050 for the scorecard, a little over one standard error, and the biggest was 0.0147.
+A rolling check
+compares each quarter with the mean of the four before it. It flagged none of the 8
+quarters it could be run on, for either model. A binomial calibration back-test, the kind
+used to validate probabilities of default, was amber or red in 10 of 12 quarters for both
+models, starting in 2013-Q1. It is too loud to be an alarm on its own, and PSI was too
+quiet, so neither rule alone is enough.
 
 At a 20% [decline rate](docs/glossary.md#decline-rate) with the threshold fixed on the
 2013 loans, the scorecard declined 20.2% of test loans and the approved ones went bad
@@ -109,7 +127,8 @@ The full list is in [docs/whats_weak.md](docs/whats_weak.md). The top ones:
 3. ROC-AUC is low in absolute terms (about 0.64), because the lender's own grade and
    rate are excluded. The comparison between models is the finding, not the level.
 4. The "AUC dropped" signal fires in the first quarter after training. That mostly
-   reflects how different 2007 to 2012 loans are, so the timing check is weak.
+   reflects how different 2007 to 2012 loans are, so the timing check is weak. A rolling
+   check added later flagged no quarter, but it cannot say when drift began either.
 5. One split date, one seed, one LightGBM setting. None were varied.
 
 ## Docs
