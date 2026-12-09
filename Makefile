@@ -5,7 +5,7 @@ PKG := loan_vintage_monitor
 RUN := uv run
 DOCS := README.md CLAIMS.md CHANGELOG.md $(wildcard MODEL_CARD.md DATASHEET.md) docs
 
-.PHONY: setup lint test eval demo check-docs all
+.PHONY: setup lint test eval verify demo check-docs all
 
 setup:
 	uv sync
@@ -20,6 +20,11 @@ test:
 
 eval:
 	$(RUN) python -m $(PKG).evaluate
+
+# Needs the Kaggle file, so CI cannot run it. Reruns the evaluation, writes nothing, and
+# fails if any number in reports/metrics.json moved.
+verify:
+	$(RUN) python -m $(PKG).evaluate --check
 
 demo:
 	$(RUN) python -m $(PKG).demo

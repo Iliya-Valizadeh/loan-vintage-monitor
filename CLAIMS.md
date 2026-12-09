@@ -31,6 +31,12 @@ one line by hand, add the comment `<!-- not-a-claim -->` to it.
 | Calibration gap, predicted minus observed (scorecard, 2013-Q4; scorecard, 2015-Q4) | 0.0153; 0.0187 | `reports/quarterly_monitoring.csv` | `make eval` |
 | Final charged-off share by issue year (2010, 2015) | 9.59%; 14.71% | `reports/vintage_curves.csv` | `make eval` |
 | ROC-AUC for the whole test period, rounded (used in the model card caveats) | 0.64 | `reports/metrics.json#roc_auc.out_of_time` | `make eval` |
+| Quarterly checks added after the first run: ROC-AUC drop that matters, rolling window (quarters), calibration z levels (amber, red) | 0.01; 4; 1.96; 3.29 | `src/loan_vintage_monitor/config.py` | `make eval` |
+| Calibration back-test: quarters amber or red (scorecard, LightGBM), out of quarters | 10; 10; 12 | `reports/metrics.json#monitoring.quarterly_checks` | `make eval` |
+| Rolling ROC-AUC check: quarters it could be run on, quarters flagged (both models) | 8; 0 | `reports/metrics.json#monitoring.quarterly_checks` | `make eval` |
+| Median standard error of a quarter's ROC-AUC (scorecard, LightGBM) | 0.0039; 0.0039 | `reports/metrics.json#monitoring.quarterly_checks` | `make eval` |
+| Largest change in ROC-AUC between two quarters (scorecard, LightGBM) | 0.0147; 0.0145 | `reports/metrics.json#monitoring.quarterly_checks` | `make eval` |
+| Median change in ROC-AUC between two quarters (scorecard, LightGBM) | 0.0050; 0.0035 | `reports/metrics.json#monitoring.quarterly_checks` | `make eval` |
 
 Example row, for the format only:
 `| Test AUC | 0.58 (0.55 to 0.61) | reports/metrics.json#auc | make eval |`

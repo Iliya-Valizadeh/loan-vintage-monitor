@@ -138,6 +138,34 @@
         0.039947458578982534
       ]
     ],
-    "max_feature_psi_any_quarter": 0.2747972008899416
+    "max_feature_psi_any_quarter": 0.2747972008899416,
+    "quarterly_checks": {
+      "scorecard": {
+        "n_quarters": 12,
+        "n_calibration_amber_or_red": 10,
+        "n_calibration_red": 10,
+        "first_quarter_calibration_amber_or_red": "2013-Q1",
+        "first_quarter_calibration_red": "2013-Q1",
+        "n_quarters_rolling_checked": 8,
+        "n_rolling_auc_flags": 0,
+        "first_quarter_rolling_auc_flag": null,
+        "median_auc_se": 0.003942841538331746,
+        "max_auc_change_between_quarters": 0.014692298030675288,
+        "median_auc_change_between_quarters": 0.004971936402762389
+      },
+      "lightgbm": {
+        "n_quarters": 12,
+        "n_calibration_amber_or_red": 10,
+        "n_calibration_red": 10,
+        "first_quarter_calibration_amber_or_red": "2013-Q1",
+        "first_quarter_calibration_red": "2013-Q1",
+        "n_quarters_rolling_checked": 8,
+        "n_rolling_auc_flags": 0,
+        "first_quarter_rolling_auc_flag": null,
+        "median_auc_se": 0.003915429581808519,
+        "max_auc_change_between_quarters": 0.014543270699153843,
+        "median_auc_change_between_quarters": 0.0034602263095401264
+      }
+    }
   }
 }

@@ -88,9 +88,13 @@ def plot_quarterly(q: pd.DataFrame, in_time_auc: dict[str, float], path: Path) -
 
     a.plot(x, q["auc_lightgbm"], "o-", color=SERIES_1, label="LightGBM", markersize=4)
     a.plot(x, q["auc_scorecard"], "o-", color=SERIES_2, label="Scorecard", markersize=4)
+    if "auc_se_lightgbm" in q:  # 95% sampling band, from the class counts of each quarter
+        for m, color in (("lightgbm", SERIES_1), ("scorecard", SERIES_2)):
+            half = C.Z_AMBER * q[f"auc_se_{m}"]
+            a.fill_between(x, q[f"auc_{m}"] - half, q[f"auc_{m}"] + half, color=color, alpha=0.15)
     a.axhline(in_time_auc["lightgbm"], color=SERIES_1, linestyle=":", linewidth=1)
     a.axhline(in_time_auc["scorecard"], color=SERIES_2, linestyle=":", linewidth=1)
-    a.set_ylabel("ROC-AUC (dotted: in-time)", color=INK_SECONDARY)
+    a.set_ylabel("ROC-AUC (dotted: in-time; band: 95%)", color=INK_SECONDARY)
     a.set_title("Each issue quarter after training", loc="left", color=INK, fontsize=11)
     a.legend(frameon=False, fontsize=8)
 

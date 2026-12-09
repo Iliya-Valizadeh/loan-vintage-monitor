@@ -74,4 +74,6 @@ charge-off label, one split date and a small training period.
 If a model like this were run for real, I would check score PSI, the gap between mean
 predicted and observed default rate, and ROC-AUC on each matured [vintage](docs/glossary.md#vintage). In this data
 the [calibration](docs/glossary.md#calibration) gap grew while score PSI stayed under the 0.10 watch level, so a PSI
-rule alone would have missed the drift.
+rule alone would have missed the drift. A binomial calibration back-test was amber
+or red in 10 of 12 quarters, including the first, so it would have been too loud. No one
+rule worked alone.
