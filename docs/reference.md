@@ -10,6 +10,7 @@ Facts to look up: commands, files and settings.
 | `make lint` | Runs ruff and mypy |
 | `make test` | Runs pytest with a coverage report for `src/` |
 | `make eval` | Runs the evaluation and writes `reports/metrics.json` |
+| `make drift` | Runs the checks from decision 0004 and writes `reports/drift_checks.json` |
 | `make demo` | Runs a short demo that needs no downloads or keys |
 | `make check-docs` | Runs the claims, readability, writing style, link and README checks |
 | `make all` | Runs every step above in order |

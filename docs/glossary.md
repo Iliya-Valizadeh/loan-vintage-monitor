@@ -52,6 +52,11 @@ between two time periods.
 The area under the ROC curve: the chance that the model ranks a random defaulter above
 a random non-defaulter. 0.5 is no better than a coin flip; 1.0 is perfect. <!-- not-a-claim -->
 
+## Vasicek model
+
+A model where every borrower's chance of default moves with one shared factor, the economy.
+Bank capital rules are built on it. A higher correlation means defaults come in waves.
+
 ## Vintage
 
 A group of loans issued in the same period, such as one quarter or one year. Vintages

@@ -17,15 +17,16 @@ Array = npt.NDArray[np.float64]
 
 class LgbmModel:
     """LightGBM with native categorical handling. Not class weighted, so its scores are
-    already close to default rates. Settings are fixed in config.py."""
+    already close to default rates. Settings are fixed in config.py unless `params` changes
+    some of them."""
 
-    def __init__(self) -> None:
+    def __init__(self, params: dict[str, Any] | None = None) -> None:
         self.categories: dict[str, list[str]] = {}
         self.clf: Any = lgb.LGBMClassifier(
-            **C.LGBM_PARAMS, random_state=C.SEED, n_jobs=-1, verbose=-1
+            **{**C.LGBM_PARAMS, **(params or {})}, random_state=C.SEED, n_jobs=-1, verbose=-1
         )
 
-    def _frame(self, df: pd.DataFrame) -> pd.DataFrame:
+    def frame(self, df: pd.DataFrame) -> pd.DataFrame:
         X = df[FEATURES].copy()
         for c in CATEGORICAL:
             col = X[c].astype("object")
@@ -36,8 +37,8 @@ class LgbmModel:
     def fit(self, df: pd.DataFrame) -> LgbmModel:
         for c in CATEGORICAL:
             self.categories[c] = sorted(df[c].dropna().astype(str).unique())
-        self.clf.fit(self._frame(df), df["bad"].to_numpy())
+        self.clf.fit(self.frame(df), df["bad"].to_numpy())
         return self
 
     def predict_pd(self, df: pd.DataFrame) -> Array:
-        return np.asarray(self.clf.predict_proba(self._frame(df))[:, 1], dtype=np.float64)
+        return np.asarray(self.clf.predict_proba(self.frame(df))[:, 1], dtype=np.float64)

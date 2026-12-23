@@ -2,12 +2,17 @@
 
 Out-of-time monitoring of a [WoE](docs/glossary.md#woe) scorecard and LightGBM on LendingClub loans, with [vintage](docs/glossary.md#vintage) bad-rate curves and quarterly [PSI](docs/glossary.md#psi).
 
-Both models were trained on loans issued up to 2012 and scored on 445,596
-loans issued in 2014 and 2015. They rank borrowers almost the same out of time, so
-LightGBM did not clear the plan's bar for being worth using. The score
-[PSI](docs/glossary.md#psi) stayed under the 0.10 watch line while the
-[calibration](docs/glossary.md#calibration) drifted from 0.0153 too high to 0.0187 too
-low.
+Both models were trained on loans issued up to 2012 and scored on 445,596 loans issued in
+2014 and 2015. Three findings:
+
+- The simple model is enough. On three split dates, with LightGBM tuned each time, the
+  scorecard ranked loans better on two. LightGBM's best gain was 0.0025 of
+  [ROC-AUC](docs/glossary.md#roc-auc), under the plan's 0.01 bar.
+- The usual default rate test raises too many alarms. A binomial test flagged 10 of 12 quarters. A
+  [Vasicek](docs/glossary.md#vasicek-model) test, which lets borrowers' defaults move
+  together, flagged none.
+- Recalibrating did not fix the scorecard. A lender has to wait 36 months for outcomes,
+  so the shift it could have made in time left a bigger average gap: 0.0131 against 0.0105.
 
 | Model | [ROC-AUC](docs/glossary.md#roc-auc) in time | ROC-AUC out of time | 95% [interval](docs/glossary.md#confidence-interval) out of time |
 |---|---|---|---|
@@ -36,7 +41,8 @@ make all
 ```
 
 With the data in place, `make eval` builds the loan table with DuckDB and writes
-`reports/`. It takes about seven minutes on a laptop.
+`reports/`. It takes about seven minutes on a laptop. `make drift` runs the linked default
+test, the recalibration and the extra split dates.
 
 ## Result
 
@@ -48,6 +54,18 @@ challenger is LightGBM.
 between the models out of time is tiny. Its [bootstrap](docs/glossary.md#bootstrap)
 interval runs from just below zero to 0.0026. My plan said LightGBM would only be worth
 using if the low end of that interval cleared 0.01, so it is not.
+
+The same comparison on two earlier split dates, with LightGBM's settings picked on the last
+12 months of each training period:
+
+| Trained up to | Tested on | Scorecard | LightGBM, tuned | Gain and 95% interval |
+|---|---|---|---|---|
+| 2010 | 2012 and 2013 | 0.619 | 0.614 | -0.0058 (-0.0082 to -0.0036) |
+| 2011 | 2013 and 2014 | 0.627 | 0.622 | -0.0044 (-0.0058 to -0.0028) |
+| 2012 | 2014 and 2015 | 0.639 | 0.641 | 0.0014 (0.0004 to 0.0024) |
+
+These runs train on every loan in the period, with no in-time holdout, so the last row is
+slightly different from the table at the top.
 
 LightGBM lost more going out of time: 0.040 of ROC-AUC against 0.022 for the
 scorecard. The scorecard kept 7 of 22 inputs after the [IV](docs/glossary.md#iv) cut and
@@ -62,7 +80,7 @@ and the predicted rate did not follow. The gap (predicted minus observed) was 0.
 under-prediction. Individual inputs moved more than the score did: the largest input PSI
 in any quarter was 0.275, on loan purpose, FICO and debt-to-income.
 
-Three checks were added after the first run, so they are not in the plan (see
+Three quarterly checks were added after the first run, so they are not in the plan (see
 [decision 0003](docs/decisions/0003-add-quarterly-checks-after-the-first-run.md)). The
 shaded bands on the ROC-AUC panel are 95% sampling bands. The median standard error of a
 quarter's ROC-AUC is 0.0039 for both models. The median move between two quarters was
@@ -71,8 +89,34 @@ A rolling check
 compares each quarter with the mean of the four before it. It flagged none of the 8
 quarters it could be run on, for either model. A binomial calibration back-test, the kind
 used to validate probabilities of default, was amber or red in 10 of 12 quarters for both
-models, starting in 2013-Q1. It is too loud to be an alarm on its own, and PSI was too
-quiet, so neither rule alone is enough.
+models, starting in 2013-Q1.
+
+That test treats every loan as independent. Borrowers share one economy, so their defaults
+move together. I added a [Vasicek](docs/glossary.md#vasicek-model) test, the one-factor
+model behind bank capital rules, and wrote the plan for it before I ran it
+([decision 0004](docs/decisions/0004-allow-for-linked-defaults-and-test-the-fix.md)):
+
+| Test of the scorecard's default rates | Quarters amber or red, out of 12 | Largest score |
+|---|---|---|
+| Binomial, loans independent | 10 | 6.89 |
+| Vasicek, Basel correlation of 0.031 | 0 | 0.57 |
+| Vasicek, correlation of 0.0086 fitted on the training years | 0 | 0.96 |
+
+So one bad quarter here is well inside what a shared economy does. The gap still moved the
+same way for two years, which a test of one quarter at a time does not see.
+
+I also tried the usual fix, one shift that brings the average prediction back in line. The
+shift a lender could have made in time uses loans that are at least 36 months old.
+
+| Scorecard, 2014 and 2015 loans | Average gap by quarter | Bad balance, predicted | Bad balance, real |
+|---|---|---|---|
+| No shift | 0.0105 | $737.4 million | $795.4 million |
+| Shift a lender could have made | 0.0131 | $717.8 million | $795.4 million |
+| Hindsight shift, not possible in time | 0.0091 | $739.4 million | $795.4 million |
+
+The old loans had defaulted less, so the shift pushed the scorecard the wrong way. For
+LightGBM it helped a little, from 0.0078 to 0.0067. In both cases the lender would have set
+aside too little.
 
 At a 20% [decline rate](docs/glossary.md#decline-rate) with the threshold fixed on the
 2013 loans, the scorecard declined 20.2% of test loans and the approved ones went bad
@@ -129,7 +173,8 @@ The full list is in [docs/whats_weak.md](docs/whats_weak.md). The top ones:
 4. The "AUC dropped" signal fires in the first quarter after training. That mostly
    reflects how different 2007 to 2012 loans are, so the timing check is weak. A rolling
    check added later flagged no quarter, but it cannot say when drift began either.
-5. One split date, one seed, one LightGBM setting. None were varied.
+5. The checks in decision 0004 were planned before they ran, but after the first results
+   were known. They test one quarter at a time, so a slow drift can pass them.
 
 ## Docs
 
