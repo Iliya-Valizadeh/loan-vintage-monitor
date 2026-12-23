@@ -37,6 +37,17 @@ one line by hand, add the comment `<!-- not-a-claim -->` to it.
 | Median standard error of a quarter's ROC-AUC (scorecard, LightGBM) | 0.0039; 0.0039 | `reports/metrics.json#monitoring.quarterly_checks` | `make eval` |
 | Largest change in ROC-AUC between two quarters (scorecard, LightGBM) | 0.0147; 0.0145 | `reports/metrics.json#monitoring.quarterly_checks` | `make eval` |
 | Median change in ROC-AUC between two quarters (scorecard, LightGBM) | 0.0050; 0.0035 | `reports/metrics.json#monitoring.quarterly_checks` | `make eval` |
+| Linked default test: correlation (Basel at the first quarter, fitted), training quarters used | 0.031; 0.0086; 14 | `reports/drift_checks.json#correlation` | `make drift` |
+| Linked default test, scorecard: quarters amber or red (Basel, fitted), out of quarters; largest score (Basel, fitted) | 0; 0; 12; 0.57; 0.96 | `reports/drift_checks.json#linked_default_test.scorecard` | `make drift` |
+| Linked default test, LightGBM: quarters amber or red (Basel, fitted), largest score (Basel, fitted) | 0; 0; 0.34; -0.77 | `reports/drift_checks.json#linked_default_test.lightgbm` | `make drift` |
+| Largest binomial score, scorecard | 6.89 | `reports/quarterly_monitoring.csv` | `make drift` |
+| Recalibration, scorecard: average gap by quarter (no shift, in time, hindsight) | 0.0105; 0.0131; 0.0091 | `reports/drift_checks.json#recalibration.scorecard` | `make drift` |
+| Recalibration, LightGBM: average gap by quarter (no shift, in time, hindsight) | 0.0078; 0.0067; 0.0073 | `reports/drift_checks.json#recalibration.lightgbm` | `make drift` |
+| Balance of loans that went bad, 2014 and 2015: real; predicted by the scorecard (no shift, in time, hindsight), in US dollars, rounded to millions | $795 million; $737 million; $718 million; $739 million | `reports/drift_checks.json` | `make drift` |
+| Split at 2010: ROC-AUC (scorecard, LightGBM tuned), tuned gain and interval | 0.619; 0.614; -0.0058; -0.0082; -0.0036 | `reports/drift_checks.json#splits.2010` | `make drift` |
+| Split at 2011: ROC-AUC (scorecard, LightGBM tuned), tuned gain and interval | 0.627; 0.622; -0.0044; -0.0058; -0.0028 | `reports/drift_checks.json#splits.2011` | `make drift` |
+| Split at 2012: ROC-AUC (scorecard, LightGBM tuned), tuned gain and interval; gain with the fixed setting | 0.639; 0.641; 0.0014; 0.0004; 0.0024; 0.0025 | `reports/drift_checks.json#splits.2012` | `make drift` |
+| Settings tried for LightGBM: leaves; smallest leaf size | 7; 15; 31; 200; 1,000 | `src/loan_vintage_monitor/drift_checks.py` | `make drift` |
 
 Example row, for the format only:
 `| Test AUC | 0.58 (0.55 to 0.61) | reports/metrics.json#auc | make eval |`

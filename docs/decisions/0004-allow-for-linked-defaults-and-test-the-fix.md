@@ -15,7 +15,9 @@ so these checks are still not blind in the way the first plan was.
 
 ## Decision
 
-**1. A test that allows linked defaults.** Use the one-factor
+### 1. A test that allows linked defaults
+
+Use the one-factor
 [Vasicek](../glossary.md#vasicek-model) model that bank capital rules are built on. For a
 predicted rate p, an observed rate d and an asset correlation r, the score is
 `(sqrt(1 - r) * N^-1(d) - N^-1(p)) / sqrt(r)`. The amber and red levels stay at 1.96 and
@@ -25,7 +27,9 @@ predicted rate p, an observed rate d and an asset correlation r, the score is
 - a value fitted only on the quarterly default rates of the training period, from quarters
   with at least 1,000 loans
 
-**2. A fix, scored on the 2014 and 2015 loans.** Shift every score by one constant so the
+### 2. A fix, scored on the 2014 and 2015 loans
+
+Shift every score by one constant so the
 mean predicted rate matches a recent group of loans. Three versions:
 
 - no shift
@@ -34,10 +38,12 @@ mean predicted rate matches a recent group of loans. Three versions:
 - hindsight: the group is the four quarters just before. Their outcomes were not known yet,
   so this only shows the most that a shift could do.
 
-Each version reports the mean absolute gap by quarter, the Brier score, and the loan
+Each version reports the mean absolute gap by quarter, the [Brier score](../glossary.md#brier-score), and the loan
 balance that went bad against the balance the scores predicted, in US dollars.
 
-**3. More than one split.** Train up to the end of 2010, 2011 and 2012. Skip a year, then
+### 3. More than one split
+
+Train up to the end of 2010, 2011 and 2012. Skip a year, then
 test on the next two, as in the first plan. LightGBM is run with the fixed setting and with
 a setting picked on the last 12 months of each training period, from leaves of 7, 15 and 31
 and smallest leaf sizes of 200 and 1,000. The rule for using LightGBM is the one in the
