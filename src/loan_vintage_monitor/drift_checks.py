@@ -128,8 +128,8 @@ def recalibration(df: pd.DataFrame, p: dict[str, Array]) -> dict[str, Any]:
                 "mean_abs_gap": float(np.mean(np.abs(gaps))),
                 "last_gap": gaps[-1],
                 "brier": brier(all_y, all_p),
-                "bad_balance": float((all_y * all_amt).sum()),
-                "predicted_bad_balance": float((all_p * all_amt).sum()),
+                "bad_balance_millions": round(float((all_y * all_amt).sum()) / 1e6, 1),
+                "predicted_bad_balance_millions": round(float((all_p * all_amt).sum()) / 1e6, 1),
             }
     return out
 
@@ -254,7 +254,7 @@ def main() -> int:
     a = ap.parse_args()
     result = run(load_clean(), a.n_boot)
     path = C.REPORTS_DIR / "drift_checks.json"
-    path.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+    path.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8", newline="\n")
     print(json.dumps(result, indent=2))
     return 0
 

@@ -70,7 +70,7 @@ def test_the_whole_run_works_on_made_up_loans(monkeypatch: pytest.MonkeyPatch) -
     assert set(out) == {"correlation", "linked_default_test", "recalibration", "splits"}
     for m in D.MODELS:
         rules = out["recalibration"][m]
-        assert len({round(v["bad_balance"], 2) for v in rules.values()}) == 1
+        assert len({v["bad_balance_millions"] for v in rules.values()}) == 1
 
 
 def test_saved_results_agree_with_the_quarterly_table(saved: Any) -> None:

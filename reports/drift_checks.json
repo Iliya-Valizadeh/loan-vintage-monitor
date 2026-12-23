@@ -97,22 +97,22 @@
         "mean_abs_gap": 0.010494774394487223,
         "last_gap": -0.018697753380062965,
         "brier": 0.12022487362581594,
-        "bad_balance": 795361725.0,
-        "predicted_bad_balance": 737350685.1028979
+        "bad_balance_millions": 795.4,
+        "predicted_bad_balance_millions": 737.4
       },
       "in_time": {
         "mean_abs_gap": 0.013116648998546207,
         "last_gap": -0.012153796983677162,
         "brier": 0.12021645664243062,
-        "bad_balance": 795361725.0,
-        "predicted_bad_balance": 717761603.3508189
+        "bad_balance_millions": 795.4,
+        "predicted_bad_balance_millions": 717.8
       },
       "hindsight": {
         "mean_abs_gap": 0.00905842615177695,
         "last_gap": -0.006389365906047856,
         "brier": 0.12013199402543867,
-        "bad_balance": 795361725.0,
-        "predicted_bad_balance": 739372962.3576366
+        "bad_balance_millions": 795.4,
+        "predicted_bad_balance_millions": 739.4
       }
     },
     "lightgbm": {
@@ -120,22 +120,22 @@
         "mean_abs_gap": 0.00779751757637304,
         "last_gap": -0.009987502422725308,
         "brier": 0.12078881545977979,
-        "bad_balance": 795361725.0,
-        "predicted_bad_balance": 793024526.7699952
+        "bad_balance_millions": 795.4,
+        "predicted_bad_balance_millions": 793.0
       },
       "in_time": {
         "mean_abs_gap": 0.00669485165961878,
         "last_gap": -0.003893548244561562,
         "brier": 0.1206820887638928,
-        "bad_balance": 795361725.0,
-        "predicted_bad_balance": 769133530.9749784
+        "bad_balance_millions": 795.4,
+        "predicted_bad_balance_millions": 769.1
       },
       "hindsight": {
         "mean_abs_gap": 0.007250891902619017,
         "last_gap": -0.0056647520570373144,
         "brier": 0.1206818901320182,
-        "bad_balance": 795361725.0,
-        "predicted_bad_balance": 763298377.7850866
+        "bad_balance_millions": 795.4,
+        "predicted_bad_balance_millions": 763.3
       }
     }
   },

@@ -110,9 +110,9 @@ shift a lender could have made in time uses loans that are at least 36 months ol
 
 | Scorecard, 2014 and 2015 loans | Average gap by quarter | Bad balance, predicted | Bad balance, real |
 |---|---|---|---|
-| No shift | 0.0105 | $737 million | $795 million |
-| Shift a lender could have made | 0.0131 | $718 million | $795 million |
-| Hindsight shift, not possible in time | 0.0091 | $739 million | $795 million |
+| No shift | 0.0105 | $737.4 million | $795.4 million |
+| Shift a lender could have made | 0.0131 | $717.8 million | $795.4 million |
+| Hindsight shift, not possible in time | 0.0091 | $739.4 million | $795.4 million |
 
 The old loans had defaulted less, so the shift pushed the scorecard the wrong way. For
 LightGBM it helped a little, from 0.0078 to 0.0067. In both cases the lender would have set

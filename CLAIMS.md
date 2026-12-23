@@ -43,7 +43,7 @@ one line by hand, add the comment `<!-- not-a-claim -->` to it.
 | Largest binomial score, scorecard | 6.89 | `reports/quarterly_monitoring.csv` | `make drift` |
 | Recalibration, scorecard: average gap by quarter (no shift, in time, hindsight) | 0.0105; 0.0131; 0.0091 | `reports/drift_checks.json#recalibration.scorecard` | `make drift` |
 | Recalibration, LightGBM: average gap by quarter (no shift, in time, hindsight) | 0.0078; 0.0067; 0.0073 | `reports/drift_checks.json#recalibration.lightgbm` | `make drift` |
-| Balance of loans that went bad, 2014 and 2015: real; predicted by the scorecard (no shift, in time, hindsight), in US dollars, rounded to millions | $795 million; $737 million; $718 million; $739 million | `reports/drift_checks.json` | `make drift` |
+| Balance of loans that went bad, 2014 and 2015: real; predicted by the scorecard (no shift, in time, hindsight), in US dollars | $795.4 million; $737.4 million; $717.8 million; $739.4 million | `reports/drift_checks.json#recalibration.scorecard` | `make drift` |
 | Split at 2010: ROC-AUC (scorecard, LightGBM tuned), tuned gain and interval | 0.619; 0.614; -0.0058; -0.0082; -0.0036 | `reports/drift_checks.json#splits.2010` | `make drift` |
 | Split at 2011: ROC-AUC (scorecard, LightGBM tuned), tuned gain and interval | 0.627; 0.622; -0.0044; -0.0058; -0.0028 | `reports/drift_checks.json#splits.2011` | `make drift` |
 | Split at 2012: ROC-AUC (scorecard, LightGBM tuned), tuned gain and interval; gain with the fixed setting | 0.639; 0.641; 0.0014; 0.0004; 0.0024; 0.0025 | `reports/drift_checks.json#splits.2012` | `make drift` |
